@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Sistema Integrado de PCP - Indústria Química (Demo)</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--accent:#0ea5a3;--muted:#94a3b8;--glass: rgba(255,255,255,0.03)}
+    *{box-sizing:border-box;font-family:Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial}
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,#041124 0%, #071829 100%);color:#e6eef6}
+    header{display:flex;align-items:center;gap:16px;padding:18px 24px;border-bottom:1px solid rgba(255,255,255,0.03)}
+    header h1{font-size:18px;margin:0;color:var(--accent)}
+    .app{display:grid;grid-template-columns:260px 1fr;gap:20px;padding:18px}
+    nav{background:var(--card);padding:16px;border-radius:12px;height:calc(100vh - 120px);overflow:auto}
+    nav button{display:block;width:100%;background:transparent;border:0;padding:12px 10px;text-align:left;color:var(--muted);margin-bottom:8px;border-radius:8px;cursor:pointer}
+    nav button.active{background:linear-gradient(90deg,rgba(14,165,163,0.08),transparent);color:var(--accent);}
+    main{padding:18px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:12px;min-height:70vh}
+    .section{display:none}
+    .section.active{display:block}
+    .grid{display:grid;grid-template-columns:1fr 420px;gap:18px}
+    .card{background:var(--glass);padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.03)}
+    h2{margin:0 0 12px 0;color:#dff6f5}
+    label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+    input,select,textarea{width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:inherit}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th,td{padding:8px;border-bottom:1px dashed rgba(255,255,255,0.03);text-align:left}
+    .muted{color:var(--muted);font-size:13px}
+    .button{display:inline-block;padding:8px 12px;border-radius:8px;border:0;background:var(--accent);color:#021018;cursor:pointer}
+    .danger{background:#ef4444;color:#fff}
+    .small{padding:6px 8px;font-size:13px}
+    .lot-tag{background:rgba(255,255,255,0.04);padding:4px 8px;border-radius:6px;font-size:12px}
+    .expired{color:#ffb4b4}
+    .ok{color:#b7ffea}
+    .row{display:flex;gap:8px;align-items:center}
+    .log{height:160px;overflow:auto;background:transparent;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);font-size:13px}
+    footer{margin-top:18px;color:var(--muted);font-size:13px}
+    /* responsive */
+    @media(max-width:920px){.app{grid-template-columns:1fr}nav{height:auto;display:flex;overflow:auto;padding-bottom:6px}.grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <header>
+    <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'><rect rx='6' width='32' height='32' fill='%230ea5a3'/></svg>" alt="logo" style="width:36px;height:36px;border-radius:8px;"/>
+    <h1>Sistema Integrado de PCP — Indústria Química (Demo)</h1>
+    <div style="margin-left:auto;color:var(--muted)">Modo demo · Dados no localStorage</div>
+  </header>
+  <div class="app">
+    <nav>
+      <button id="nav-stock" class="active">1. Controle de Estoque</button>
+      <button id="nav-production">2. Controle de Produção</button>
+      <button id="nav-expedition">3. Controle de Expedição</button>
+      <hr style="border:none;border-top:1px solid rgba(255,255,255,0.03);margin:12px 0"/>
+      <div class="muted">Utilitários</div>
+      <div style="margin-top:8px">
+        <button id="seed-data" class="small">Popular dados de exemplo</button>
+        <button id="clear-data" class="small danger">Limpar dados</button>
+      </div>
+      <footer>
+        <div style="margin-top:12px">Particularidades químicas: validade, lotes, receitas, unidades, segurança.</div>
+      </footer>
+    </nav>
+
+    <main>
+      <!-- Controle de Estoque -->
+      <section id="sec-stock" class="section active">
+        <div class="grid">
+          <div>
+            <div class="card">
+              <h2>Cadastro — Matéria-prima / Produto</h2>
+              <label>Nome</label><input id="prod-name" placeholder="Ex: Ácido Sulfúrico 98%"/>
+              <label>Tipo</label>
+              <select id="prod-type"><option value="raw">Matéria-prima</option><option value="fg">Produto Acabado</option></select>
+              <label>Unidade</label>
+              <select id="prod-unit"><option>kg</option><option>L</option><option>mL</option><option>ppm</option></select>
+              <label>Tempo de validade (dias) — deixe vazio se não aplicável</label>
+              <input id="prod-shelf" type="number" min="0" placeholder="Ex: 365"/>
+              <label>Segurança / conformidade (texto livre)</label>
+              <textarea id="prod-safety" rows="3" placeholder="Ex: H314 - Provoca queimaduras..."></textarea>
+              <div style="margin-top:10px" class="row">
+                <button id="add-product" class="button">Salvar produto</button>
+                <button id="btn-new-lot" class="small">Criar lote</button>
+              </div>
+            </div>
+
+            <div class="card" style="margin-top:12px">
+              <h2>Lista de Produtos / Estoque</h2>
+              <div id="tbl-products" style="max-height:360px;overflow:auto"></div>
+            </div>
+          </div>
+
+          <div>
+            <div class="card">
+              <h2>Gerenciar Lotes</h2>
+              <label>Produto</label>
+              <select id="lot-product"></select>
+              <label>Quantidade</label><input id="lot-qty" placeholder="Ex: 100"/>
+              <label>Unidade</label><select id="lot-unit"><option>kg</option><option>L</option><option>mL</option></select>
+              <label>Data de fabricação</label><input id="lot-manufacture" type="date"/>
+              <label>Número do lote (opcional)</label><input id="lot-number" placeholder="Ex: L-2025-001"/>
+              <div style="margin-top:8px" class="row"><button id="create-lot" class="button">Criar lote</button><button id="adjust-lot" class="small">Ajuste manual</button></div>
+              <hr style="border:none;border-top:1px solid rgba(255,255,255,0.03);margin:12px 0"/>
+              <div class="muted">Lotes e validade</div>
+              <div id="tbl-lots" style="max-height:220px;overflow:auto;margin-top:8px"></div>
+            </div>
+
+            <div class="card" style="margin-top:12px">
+              <h2>Logs</h2>
+              <div id="log" class="log"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Controle de Produção -->
+      <section id="sec-production" class="section">
+        <div class="grid">
+          <div>
+            <div class="card">
+              <h2>Receitas / Fórmulas</h2>
+              <label>Nome da receita</label><input id="rcp-name" placeholder="Ex: Solução tamponante X"/>
+              <label>Produto final</label><select id="rcp-fg"></select>
+              <label>Ingredientes (adicione abaixo com proporção)</label>
+              <div class="row"><select id="rcp-ingredient" style="flex:1"></select><input id="rcp-amount" placeholder="Quantidade relativa (ex: 0.5)" style="width:120px"/><button id="add-ingredient" class="small">Adicionar</button></div>
+              <div id="rcp-list" style="margin-top:8px"></div>
+              <label>Rendimento esperado (%)</label><input id="rcp-yield" type="number" min="0" max="200" placeholder="Ex: 95"/>
+              <div style="margin-top:10px" class="row"><button id="save-rcp" class="button">Salvar receita</button></div>
+            </div>
+
+            <div class="card" style="margin-top:12px">
+              <h2>Ordens de Fabricação</h2>
+              <label>Receita</label><select id="of-rcp"></select>
+              <label>Quantidade final desejada</label><input id="of-qty" placeholder="Ex: 500"/>
+              <label>Unidade</label><select id="of-unit"><option>kg</option><option>L</option></select>
+              <label>Referência/OP (opcional)</label><input id="of-ref" placeholder="Ex: OP-2025-045"/>
+              <div style="margin-top:10px" class="row"><button id="create-of" class="button">Gerar ordem de fabricação</button></div>
+              <hr style="border:none;border-top:1px solid rgba(255,255,255,0.03);margin:12px 0"/>
+              <div id="tbl-of"></div>
+            </div>
+          </div>
+
+          <div>
+            <div class="card">
+              <h2>Detalhes da Ordem</h2>
+              <div id="of-detail" class="muted">Selecione uma OP para ver detalhes</div>
+              <div style="margin-top:8px" class="row"><button id="start-of" class="small">Iniciar</button><button id="complete-of" class="small">Concluir</button><button id="cancel-of" class="small danger">Cancelar</button></div>
+              <hr style="border:none;border-top:1px solid rgba(255,255,255,0.03);margin:12px 0"/>
+              <div class="muted">Produções registradas</div>
+              <div id="tbl-productions" style="max-height:240px;overflow:auto;margin-top:8px"></div>
+            </div>
+
+            <div class="card" style="margin-top:12px">
+              <h2>Rastreabilidade rápida</h2>
+              <label>Número do lote</label><input id="trace-lot" placeholder="Ex: LOT-..."/>
+              <div style="margin-top:8px"><button id="trace-btn" class="small">Pesquisar lote</button></div>
+              <div id="trace-result" style="margin-top:8px"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Controle de Expedição -->
+      <section id="sec-expedition" class="section">
+        <div class="grid">
+          <div>
+            <div class="card">
+              <h2>Pedidos de Clientes</h2>
+              <label>Cliente</label><input id="cust-name" placeholder="Nome do cliente"/>
+              <label>Produto</label><select id="order-product"></select>
+              <label>Quantidade</label><input id="order-qty" placeholder="Ex: 200"/>
+              <label>Unidade</label><select id="order-unit"><option>kg</option><option>L</option></select>
+              <label>Data de entrega prevista</label><input id="order-date" type="date"/>
+              <div style="margin-top:8px" class="row"><button id="create-order" class="button">Criar pedido</button></div>
+            </div>
+
+            <div class="card" style="margin-top:12px">
+              <h2>Lista de Pedidos</h2>
+              <div id="tbl-orders"></div>
+            </div>
+          </div>
+
+          <div>
+            <div class="card">
+              <h2>Faturamento / Entrega</h2>
+              <div id="invoices" style="max-height:360px;overflow:auto"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    /********************
+     * STORAGE HELPERS
+     ********************/
+    const DB = {
+      get(k){return JSON.parse(localStorage.getItem(k)||'null')},
+      set(k,v){localStorage.setItem(k,JSON.stringify(v))},
+      clear(){localStorage.clear()}
+    }
+
+    /********************
+     * INITIAL DATA STRUCTURES
+     * products: [{id,name,type,unit,shelfDays,safety}]
+     * lots: [{id,productId,qty,unit,manufactureDate,lotNumber,expiryDate}]
+     * recipes: [{id,name,fgId,ingredients:[{productId,ratio}],yieldPercent}]
+     * ofs: [{id,recipeId,qty,unit,status,ref,createdAt,producedLotId}]
+     * orders, invoices
+     ********************/
+
+    function uid(prefix='ID'){return prefix+Math.random().toString(36).slice(2,9).toUpperCase()}
+    function todayISO(){return new Date().toISOString().slice(0,10)}
+
+    // ensure keys exist
+    const keys = ['products','lots','recipes','ofs','productions','orders','invoices','log']
+    keys.forEach(k=>{if(!DB.get(k))DB.set(k,[])});
+
+    // logging
+    function log(msg){
+      const logs = DB.get('log')||[];logs.unshift({ts:new Date().toISOString(),msg});DB.set('log',logs.slice(0,200));renderLog()
+    }
+
+    /********************
+     * UI SWITCH
+     ********************/
+    document.getElementById('nav-stock').addEventListener('click',()=>activate('sec-stock','nav-stock'))
+    document.getElementById('nav-production').addEventListener('click',()=>activate('sec-production','nav-production'))
+    document.getElementById('nav-expedition').addEventListener('click',()=>activate('sec-expedition','nav-expedition'))
+    function activate(sec,btn){document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));document.getElementById(sec).classList.add('active');document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));document.getElementById(btn).classList.add('active')}
+
+    /********************
+     * STOCK: PRODUCTS
+     ********************/
+    function renderProducts(){
+      const prods = DB.get('products')||[];
+      const container = document.getElementById('tbl-products');
+      if(!container) return;
+      if(prods.length===0){container.innerHTML='<div class="muted">Nenhum produto cadastrado</div>';return}
+      let html = '<table><thead><tr><th>Nome</th><th>Tipo</th><th>Unid.</th><th>Validade(d)</th><th></th></tr></thead><tbody>'
+      for(const p of prods){html += `<tr><td><strong>${p.name}</strong><div class="muted">${p.safety||''}</div></td><td>${p.type==='raw'?'Matéria-prima':'Produto acabado'}</td><td>${p.unit}</td><td>${p.shelfDays||'-'}</td><td><button class="small" onclick="editProduct('${p.id}')">Editar</button></td></tr>`}
+      html += '</tbody></table>'
+      container.innerHTML = html
+      // fill selects
+      fillSelect('lot-product',prods)
+      fillSelect('rcp-ingredient',prods)
+      fillSelect('prod-list',prods)
+      fillSelect('order-product',prods)
+      fillSelect('rcp-fg',prods.filter(p=>p.type==='fg'))
+      fillSelect('of-rcp',DB.get('recipes')||[],'name')
+    }
+
+    window.editProduct = function(id){
+      const p = (DB.get('products')||[]).find(x=>x.id===id);if(!p)return;document.getElementById('prod-name').value=p.name;document.getElementById('prod-type').value=p.type;document.getElementById('prod-unit').value=p.unit;document.getElementById('prod-shelf').value=p.shelfDays||'';document.getElementById('prod-safety').value=p.safety||'';}
+
+    document.getElementById('add-product').addEventListener('click',()=>{
+      const name = document.getElementById('prod-name').value.trim();if(!name){alert('Nome obrigatório');return}
+      const p = {id:uid('PRD-'),name, type:document.getElementById('prod-type').value, unit:document.getElementById('prod-unit').value, shelfDays: parseInt(document.getElementById('prod-shelf').value)||null, safety:document.getElementById('prod-safety').value||''}
+      const arr = DB.get('products')||[];arr.push(p);DB.set('products',arr);renderProducts();log(`Produto cadastrado: ${p.name}`);document.getElementById('prod-name').value=''
+    })
+
+    /********************
+     * LOTS
+     ********************/
+    function fillSelect(id,arr,label='name'){const el = document.getElementById(id);if(!el) return;el.innerHTML='';(arr||[]).forEach(a=>{const opt = document.createElement('option');opt.value=a.id;opt.textContent=a[label]||a.name||a.id;el.appendChild(opt)})}
+
+    document.getElementById('btn-new-lot').addEventListener('click',()=>{
+      // quick new lot for last filled product
+      const name = document.getElementById('prod-name').value.trim();if(!name){alert('Preencha ao menos o nome do produto para criar lote rapidamente');return}
+      const prods = DB.get('products')||[];const p = prods[prods.length-1];if(!p){alert('Nenhum produto cadastrado');return}
+      document.getElementById('lot-product').value = p.id;document.getElementById('lot-manufacture').value = todayISO();
+    })
+
+    document.getElementById('create-lot').addEventListener('click',()=>{
+      const prodId = document.getElementById('lot-product').value;const qty = parseFloat(document.getElementById('lot-qty').value);const unit = document.getElementById('lot-unit').value;const mdate = document.getElementById('lot-manufacture').value||todayISO();const lotnum = document.getElementById('lot-number').value.trim()||uid('LOT-')
+      if(!prodId||!qty){alert('Produto e quantidade obrigatórios');return}
+      const p = (DB.get('products')||[]).find(x=>x.id===prodId);let expiry=null;if(p && p.shelfDays){const d=new Date(mdate);d.setDate(d.getDate()+p.shelfDays);expiry = d.toISOString().slice(0,10)}
+      const lot = {id:uid('LOT-'),productId:prodId,qty,unit,manufactureDate:mdate,lotNumber:lotnum,expiryDate:expiry}
+      const lots = DB.get('lots')||[];lots.push(lot);DB.set('lots',lots);renderLots();log(`Lote criado: ${lot.lotNumber} (${qty}${unit}) para ${p.name}`)
+    })
+
+    function renderLots(){const lots=DB.get('lots')||[];const prods=DB.get('products')||[];const tbl = document.getElementById('tbl-lots');if(!tbl) return; if(lots.length===0){tbl.innerHTML='<div class="muted">Nenhum lote</div>';return}
+      let html='<table><thead><tr><th>Lote</th><th>Produto</th><th>Qtd</th><th>Mfg</th><th>Venc.</th><th></th></tr></thead><tbody>'
+      const now = new Date().toISOString().slice(0,10)
+      for(const l of lots){const p=prods.find(x=>x.id===l.productId)||{};const exp = l.expiryDate || '-';const cls = (l.expiryDate && l.expiryDate < now)?'expired':'ok';html+=`<tr><td><div class="lot-tag">${l.lotNumber}</div></td><td>${p.name||l.productId}</td><td>${l.qty} ${l.unit}</td><td>${l.manufactureDate}</td><td class="${cls}">${exp}</td><td><button class="small" onclick="consumeLot('${l.id}')">Consumir</button> <button class="small" onclick="editLot('${l.id}')">Editar</button></td></tr>`}
+      html += '</tbody></table>'
+      tbl.innerHTML = html
+    }
+
+    window.consumeLot = function(id){const lots = DB.get('lots')||[];const l = lots.find(x=>x.id===id);if(!l) return;const q = prompt('Quantidade a consumir ('+l.qty+' '+l.unit+')');const qn = parseFloat(q);if(!qn || qn<=0){alert('Quantidade inválida');return}l.qty = Number((l.qty - qn).toFixed(6));if(l.qty<=0){const idx=lots.indexOf(l);lots.splice(idx,1);log(`Lote ${l.lotNumber} esgotado e removido`)}else log(`Consumido ${qn} ${l.unit} do lote ${l.lotNumber}`);DB.set('lots',lots);renderLots()}
+    window.editLot = function(id){const lots=DB.get('lots')||[];const l=lots.find(x=>x.id===id);if(!l)return;document.getElementById('lot-qty').value=l.qty;document.getElementById('lot-unit').value=l.unit;document.getElementById('lot-manufacture').value=l.manufactureDate;document.getElementById('lot-number').value=l.lotNumber;document.getElementById('lot-product').value=l.productId}
+
+    document.getElementById('adjust-lot').addEventListener('click',()=>{
+      const prodId = document.getElementById('lot-product').value;const qty = parseFloat(document.getElementById('lot-qty').value);const unit = document.getElementById('lot-unit').value;const mdate = document.getElementById('lot-manufacture').value||todayISO();const lotnum = document.getElementById('lot-number').value.trim()||uid('LOT-')
+      if(!prodId||isNaN(qty)){alert('Selecione produto e informe qty');return}
+      // create/adjust as new lot
+      const lots = DB.get('lots')||[];const lot = {id:uid('LOT-'),productId:prodId,qty,unit,manufactureDate:mdate,lotNumber:lotnum,expiryDate: null};
+      const p= (DB.get('products')||[]).find(x=>x.id===prodId);if(p && p.shelfDays){const d=new Date(mdate);d.setDate(d.getDate()+p.shelfDays);lot.expiryDate = d.toISOString().slice(0,10)}
+      lots.push(lot);DB.set('lots',lots);renderLots();log(`Lote ajustado/criado manualmente: ${lot.lotNumber}`)
+    })
+
+    /********************
+     * RENDER LOG
+     ********************/
+    function renderLog(){const logs = DB.get('log')||[];const el=document.getElementById('log');el.innerHTML = logs.map(l=>`<div><strong>${l.ts.slice(0,19).replace('T',' ')}</strong> - ${l.msg}</div>`).join('')}
+
+    /********************
+     * RECIPES
+     ********************/
+    let recipeTmp = {ingredients:[]}
+    document.getElementById('add-ingredient').addEventListener('click',()=>{
+      const pid = document.getElementById('rcp-ingredient').value;const amt = parseFloat(document.getElementById('rcp-amount').value);if(!pid||isNaN(amt)){alert('Ingrediente e proporção obrigatórios');return}
+      recipeTmp.ingredients.push({productId:pid,ratio:amt});renderRecipeTmp()
+    })
+    function renderRecipeTmp(){const list = document.getElementById('rcp-list');if(recipeTmp.ingredients.length===0){list.innerHTML='<div class="muted">Nenhum ingrediente</div>';return}
+      const prods = DB.get('products')||[];list.innerHTML = '<ul>'+recipeTmp.ingredients.map(i=>`<li>${(prods.find(p=>p.id===i.productId)||{}).name||i.productId} — ${i.ratio}</li>`).join('')+'</ul>'
+    }
+    document.getElementById('save-rcp').addEventListener('click',()=>{
+      const name = document.getElementById('rcp-name').value.trim();const fgId = document.getElementById('rcp-fg').value;const y = parseFloat(document.getElementById('rcp-yield').value)||100; if(!name||!fgId||recipeTmp.ingredients.length===0){alert('Nome, produto final e ingredientes são obrigatórios');return}
+      const r = {id:uid('RCP-'),name,fgId,ingredients:recipeTmp.ingredients.slice(),yieldPercent:y}; const arr = DB.get('recipes')||[];arr.push(r);DB.set('recipes',arr);recipeTmp={ingredients:[]};renderRecipeTmp();renderProducts();log(`Receita criada: ${name}`)
+    })
+
+    /********************
+     * ORDENS DE FABRICAÇÃO
+     ********************/
+    document.getElementById('create-of').addEventListener('click',()=>{
+      const rcid = document.getElementById('of-rcp').value;const qty = parseFloat(document.getElementById('of-qty').value);const unit=document.getElementById('of-unit').value;const ref=document.getElementById('of-ref').value||''; if(!rcid||isNaN(qty)){alert('Receita e qtd obrigatórias');return}
+      const o = {id:uid('OF-'),recipeId:rcid,qty,unit,status:'PENDENTE',ref,createdAt: new Date().toISOString(),producedLotId:null}
+      const ofs = DB.get('ofs')||[];ofs.push(o);DB.set('ofs',ofs);renderOFs();log(`Ordem criada: ${o.id} — ${qty}${unit}`)
+    })
+
+    function renderOFs(){const ofs = DB.get('ofs')||[];const r = DB.get('recipes')||[];const tbl = document.getElementById('tbl-of'); if(!tbl){return}
+      if(ofs.length===0){tbl.innerHTML='<div class="muted">Nenhuma ordem</div>';return}
+      let html = '<table><thead><tr><th>OP</th><th>Receita</th><th>Qtd</th><th>Status</th><th></th></tr></thead><tbody>'
+      for(const o of ofs){const rec = r.find(x=>x.id===o.recipeId)||{};html+=`<tr><td>${o.id}</td><td>${rec.name||o.recipeId}</td><td>${o.qty} ${o.unit}</td><td>${o.status}</td><td><button class="small" onclick="selectOF('${o.id}')">Abrir</button></td></tr>`}
+      html += '</tbody></table>'
+      tbl.innerHTML = html
+    }
+
+    window.selectOF = function(id){const o = (DB.get('ofs')||[]).find(x=>x.id===id);if(!o) return;const rec = (DB.get('recipes')||[]).find(r=>r.id===o.recipeId)||{};let detail = `<div><strong>OP:</strong> ${o.id}</div><div><strong>Receita:</strong> ${rec.name||''}</div><div><strong>Qtd:</strong> ${o.qty} ${o.unit}</div><div><strong>Status:</strong> ${o.status}</div>`;
+      detail += '<hr/>'
+      detail += '<div class="muted">Ingredientes calculados (considerando rendimento)</div>'
+      // calculate required ingredients
+      const totalRatio = rec.ingredients?rec.ingredients.reduce((s,i)=>s+i.ratio,0):1
+      const requiredFactor = o.qty / totalRatio * (100/ (rec.yieldPercent || 100))
+      detail += '<ul>' + (rec.ingredients||[]).map(i=>{const p=(DB.get('products')||[]).find(x=>x.id===i.productId)||{};const need = (i.ratio * requiredFactor);return `<li>${p.name||i.productId} — ${need.toFixed(4)} ${p.unit||o.unit} (ratio ${i.ratio})</li>`}).join('') + '</ul>'
+      document.getElementById('of-detail').innerHTML = detail
+      // store current selection
+      document.getElementById('of-detail').dataset.selected = id
+    }
+
+    document.getElementById('start-of').addEventListener('click',()=>{
+      const sel = document.getElementById('of-detail').dataset.selected; if(!sel){alert('Selecione uma OP');return}
+      const ofs = DB.get('ofs')||[];const o = ofs.find(x=>x.id===sel);if(!o) return; if(o.status!=='PENDENTE'){alert('OP não está em PENDENTE');return}
+      o.status='EM PRODUCAO';DB.set('ofs',ofs);renderOFs();selectOF(sel);log(`OP ${o.id} iniciada`)
+    })
+
+    document.getElementById('complete-of').addEventListener('click',()=>{
+      const sel = document.getElementById('of-detail').dataset.selected; if(!sel){alert('Selecione uma OP');return}
+      const ofs = DB.get('ofs')||[];const o = ofs.find(x=>x.id===sel);if(!o) return; if(o.status!=='EM PRODUCAO'){alert('OP precisa estar em produção para concluir');return}
+      // consume raw material lots according to recipe. Simple greedy algorithm: pick lots FIFO by manufactureDate
+      const rec = (DB.get('recipes')||[]).find(r=>r.id===o.recipeId);if(!rec) return;const lots = DB.get('lots')||[];const prods = DB.get('products')||[];
+      // compute required as in selectOF
+      const totalRatio = rec.ingredients.reduce((s,i)=>s+i.ratio,0);const requiredFactor = o.qty / totalRatio * (100/(rec.yieldPercent||100));
+      // for each ingredient, deduct from lots matching product
+      const lotChanges = []
+      for(const ing of rec.ingredients){let need = ing.ratio*requiredFactor;let availableLots = lots.filter(L=>L.productId===ing.productId).sort((a,b)=> (a.manufactureDate||'')>(b.manufactureDate||'')?1:-1)
+        for(const lot of availableLots){if(need<=0) break;const take = Math.min(need, lot.qty);lot.qty = Number((lot.qty - take).toFixed(6));need = Number((need - take).toFixed(6));lotChanges.push({lotId:lot.id,taken:take,lotNumber:lot.lotNumber})}
+        if(need>0){alert('Matéria-prima insuficiente para ingrediente '+ing.productId);return}
+      }
+      // remove empty lots
+      const newLots = lots.filter(l=>l.qty>0);DB.set('lots',newLots);
+      // create finished good lot
+      const fgId = rec.fgId;const pfg = prods.find(p=>p.id===fgId)||{};const fgLot = {id:uid('LOT-'),productId:fgId,qty:o.qty,unit:o.unit,manufactureDate:todayISO(),lotNumber:uid('FG-'),expiryDate:null}
+      if(pfg && pfg.shelfDays){const d=new Date();d.setDate(d.getDate()+pfg.shelfDays);fgLot.expiryDate = d.toISOString().slice(0,10)}
+      const lotsArr = DB.get('lots')||[];lotsArr.push(fgLot);DB.set('lots',lotsArr);
+      // mark OF as complete
+      o.status='CONCLUIDA';o.producedLotId=fgLot.id;DB.set('ofs',ofs);
+      // register production event
+      const prodsLog = DB.get('productions')||[];prodsLog.unshift({id:uid('PRDCT-'),ofId:o.id,fgLot:fgLot.id,qty:o.qty,ts:new Date().toISOString(),consumptions:lotChanges});DB.set('productions',prodsLog)
+      renderOFs();renderLots();renderProductions();selectOF(o.id);log(`OP ${o.id} concluída. Criado lote FG ${fgLot.lotNumber}`)
+    })
+
+    document.getElementById('cancel-of').addEventListener('click',()=>{const sel=document.getElementById('of-detail').dataset.selected; if(!sel){alert('Selecione uma OP');return}const ofs=DB.get('ofs')||[];const o=ofs.find(x=>x.id===sel);if(!o)return;o.status='CANCELADA';DB.set('ofs',ofs);renderOFs();selectOF(o.id);log(`OP ${o.id} cancelada`)})
+
+    function renderProductions(){const pr = DB.get('productions')||[];const tbl = document.getElementById('tbl-productions');if(!tbl)return;if(pr.length===0){tbl.innerHTML='<div class="muted">Nenhuma produção</div>';return}
+      tbl.innerHTML = '<table><thead><tr><th>Data</th><th>OP</th><th>FG Lot</th><th>Qtd</th></tr></thead><tbody>'+pr.map(p=>`<tr><td>${p.ts.slice(0,19).replace('T',' ')}</td><td>${p.ofId}</td><td>${(DB.get('lots')||[]).find(l=>l.id===p.fgLot)?.lotNumber||p.fgLot}</td><td>${p.qty}</td></tr>`).join('')+'</tbody></table>'
+    }
+
+    /********************
+     * TRACEABILITY
+     ********************/
+    document.getElementById('trace-btn').addEventListener('click',()=>{
+      const lotn = document.getElementById('trace-lot').value.trim();if(!lotn){alert('Informe número de lote');return}
+      const lots = DB.get('lots')||[];let found = lots.find(l=>l.lotNumber===lotn || l.id===lotn)
+      let out = '';
+      if(found){const prod = (DB.get('products')||[]).find(p=>p.id===found.productId)||{};out += `<div><strong>Lote:</strong> ${found.lotNumber}</div><div><strong>Produto:</strong> ${prod.name||found.productId}</div><div><strong>Qtd:</strong> ${found.qty} ${found.unit}</div><div><strong>Fabricado:</strong> ${found.manufactureDate}</div><div><strong>Vencimento:</strong> ${found.expiryDate||'-'}</div>`}
+      else{ // maybe produced by OF
+        const pr = DB.get('productions')||[];const produced = pr.find(p=>{const lot = (DB.get('lots')||[]).find(l=>l.lotNumber===lotn);return p.fgLot===lot?.id || p.fgLot===lotn})
+        if(produced){out += `<div>Produzido pela OP ${produced.ofId} em ${produced.ts}</div><div>Consumos:</div><ul>${produced.consumptions.map(c=>`<li>${c.taken} de ${c.lotNumber}</li>`).join('')}</ul>`} else out = '<div class="muted">Lote não encontrado</div>'
+      }
+      document.getElementById('trace-result').innerHTML = out
+    })
+
+    /********************
+     * EXPEDITION: ORDERS & INVOICES
+     ********************/
+    document.getElementById('create-order').addEventListener('click',()=>{
+      const cust = document.getElementById('cust-name').value.trim();const pid=document.getElementById('order-product').value;const qty=parseFloat(document.getElementById('order-qty').value);const unit=document.getElementById('order-unit').value;const date=document.getElementById('order-date').value||todayISO();if(!cust||!pid||isNaN(qty)){alert('Preencha cliente, produto e quantidade');return}
+      const o={id:uid('ORD-'),customer:cust,productId:pid,qty,unit,deliveryDate:date,status:'ABERTO',createdAt:new Date().toISOString()}
+      const arr=DB.get('orders')||[];arr.push(o);DB.set('orders',arr);renderOrders();log(`Pedido ${o.id} criado para ${cust}: ${qty}${unit}`)
+    })
+
+    function renderOrders(){const ord=DB.get('orders')||[];const prods=DB.get('products')||[];const el=document.getElementById('tbl-orders');if(!el)return;if(ord.length===0){el.innerHTML='<div class="muted">Nenhum pedido</div>';return}
+      let html='<table><thead><tr><th>Pedido</th><th>Cliente</th><th>Produto</th><th>Qtd</th><th>Status</th><th></th></tr></thead><tbody>'
+      for(const o of ord){const p=prods.find(x=>x.id===o.productId)||{};html+=`<tr><td>${o.id}</td><td>${o.customer}</td><td>${p.name||o.productId}</td><td>${o.qty} ${o.unit}</td><td>${o.status}</td><td><button class="small" onclick="shipOrder('${o.id}')">Faturar/Entregar</button></td></tr>`}
+      html+='</tbody></table>'
+      el.innerHTML = html
+    }
+
+    window.shipOrder = function(id){const ord = (DB.get('orders')||[]).find(x=>x.id===id);if(!ord) return; // naive: find lots of product to fulfill
+      const lots = (DB.get('lots')||[]).filter(l=>l.productId===ord.productId).sort((a,b)=>a.manufactureDate>b.manufactureDate?1:-1);let need=ord.qty;const taken=[]
+      for(const l of lots){if(need<=0) break;const t = Math.min(need,l.qty);l.qty = Number((l.qty - t).toFixed(6));need = Number((need - t).toFixed(6));taken.push({lot:l.lotNumber,qty:t})}
+      if(need>0){alert('Estoque insuficiente para atender pedido');return}
+      // remove empty lots
+      const newLots = (DB.get('lots')||[]).filter(l=>l.qty>0);DB.set('lots',newLots);
+      // create invoice
+      const inv = {id:uid('INV-'),orderId:ord.id,customer:ord.customer,items:[{productId:ord.productId,qty:ord.qty,unit:ord.unit,taken}],ts:new Date().toISOString()}
+      const invs = DB.get('invoices')||[];invs.unshift(inv);DB.set('invoices',invs);
+      ord.status='ENTREGUE';DB.set('orders',(DB.get('orders')||[]).map(o=>o.id===ord.id?ord:o));renderOrders();renderInvoices();renderLots();log(`Pedido ${ord.id} faturado (Invoice ${inv.id})`) }
+
+    function renderInvoices(){const invs = DB.get('invoices')||[];const prods = DB.get('products')||[];const el = document.getElementById('invoices');if(!el)return;if(invs.length===0){el.innerHTML='<div class="muted">Nenhuma fatura</div>';return}
+      el.innerHTML = invs.map(inv=>`<div style="padding:8px;border-bottom:1px solid rgba(255,255,255,0.03)"><strong>${inv.id}</strong> - ${inv.customer} <div class="muted">${inv.ts.slice(0,19).replace('T',' ')}</div><div>${inv.items.map(it=>`${(prods.find(p=>p.id===it.productId)||{}).name||it.productId} — ${it.qty} ${it.unit} <div class=\"muted\">Lotes: ${it.taken.map(t=>t.lot+':'+t.qty).join(', ')}</div>`).join('<br/>')}</div></div>`).join('')
+    }
+
+    /********************
+     * UTILITIES: SEED & CLEAR
+     ********************/
+    document.getElementById('seed-data').addEventListener('click',()=>{
+      DB.set('products',[
+        {id:'PRD-H2SO4',name:'Ácido Sulfúrico 98%',type:'raw',unit:'kg',shelfDays:365,safety:'H314 - Corrosivo'},
+        {id:'PRD-AGUA',name:'Água Deionizada',type:'raw',unit:'L',shelfDays:null,safety:''},
+        {id:'PRD-SOLX',name:'Solução X (FG)',type:'fg',unit:'L',shelfDays:720,safety:'Uso industrial'}
+      ])
+      DB.set('lots',[
+        {id:'LOT-001',productId:'PRD-H2SO4',qty:500,unit:'kg',manufactureDate:'2025-01-15',lotNumber:'L-2025-001',expiryDate:'2026-01-15'},
+        {id:'LOT-002',productId:'PRD-AGUA',qty:2000,unit:'L',manufactureDate:'2025-05-10',lotNumber:'L-2025-010',expiryDate:null}
+      ])
+      DB.set('recipes',[{id:'RCP-001',name:'Solução X',fgId:'PRD-SOLX',ingredients:[{productId:'PRD-H2SO4',ratio:0.5},{productId:'PRD-AGUA',ratio:9.5}],yieldPercent:95}])
+      DB.set('ofs',[]);DB.set('productions',[]);DB.set('orders',[]);DB.set('invoices',[]);DB.set('log',[])
+      renderAll();log('Dados de exemplo carregados')
+    })
+    document.getElementById('clear-data').addEventListener('click',()=>{if(!confirm('Limpar todo o localStorage (dados demo)?'))return;DB.clear();keys.forEach(k=>DB.set(k,[]));renderAll();log('Dados limpos')})
+
+    /********************
+     * RENDER ALL
+     ********************/
+    function renderAll(){renderProducts();renderLots();renderRecipeTmp();renderOFs();renderProductions();renderOrders();renderInvoices();renderLog()}
+    renderAll();
+
+    // small UX: keep selects updated when recipes or products change
+    window.addEventListener('storage',renderAll)
+  </script>
+</body>
+</html>
